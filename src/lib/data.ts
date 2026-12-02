@@ -54,12 +54,6 @@ function normalizePost(raw: unknown): Post {
   };
 }
 
-function mediaType(contentType: string): "image" | "video" | "other" {
-  if (contentType.startsWith("image/")) return "image";
-  if (contentType.startsWith("video/")) return "video";
-  return "other";
-}
-
 /** Read saved content straight from the database (no cache). Used by the admin. */
 export async function readStored(): Promise<Data> {
   const [saved, files] = await Promise.all([readContent(), listMedia()]);
@@ -68,9 +62,7 @@ export async function readStored(): Promise<Data> {
     data[key] = key in saved ? merge(defaults[key], saved[key]) : defaults[key];
   }
   data.posts = (data.posts as unknown[]).map(normalizePost);
-  data.media = Object.fromEntries(
-    files.map((f) => [f.name, { type: mediaType(f.contentType), v: f.updatedAt }]),
-  );
+  data.media = Object.fromEntries(files.map((f) => [f.name, { type: f.type, url: f.url }]));
   return data as Data;
 }
 

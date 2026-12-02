@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { button, cx, inputClass } from "./ui";
+import { uploadMedia } from "./upload";
 
 /** Links may go to a web address, a page on this site, an email or a phone number. */
 function normaliseLink(raw: string) {
@@ -207,23 +208,15 @@ export function RichEditor({
       return;
     }
     setUploading(true);
-    try {
-      const name = uploadName();
-      const body = new FormData();
-      body.set("name", name);
-      body.set("file", file);
-      const res = await fetch("/admin/api/media", { method: "POST", body });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !json?.ok) {
-        setUploadError(json?.error ?? "The picture did not upload. Try again.");
-        return;
-      }
-      editor.chain().focus().setImage({ src: `/media/v${Date.now()}/${name}`, alt: "" }).run();
-    } catch {
-      setUploadError("The picture did not upload. Check your connection and try again.");
-    } finally {
-      setUploading(false);
+    const result = await uploadMedia(uploadName(), file);
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
     }
+    // Articles are a narrow column, so a very large picture is sent no wider than it needs to be.
+    const src = result.url.replace("/upload/f_auto,q_auto/", "/upload/f_auto,q_auto,c_limit,w_1600/");
+    editor.chain().focus().setImage({ src, alt: "" }).run();
   };
 
   const divider = <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[#d5e0d9]" />;

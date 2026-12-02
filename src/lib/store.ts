@@ -1,21 +1,20 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { Readable } from "node:stream";
-import { GridFSBucket, MongoClient, ObjectId, type Db } from "mongodb";
+import { MongoClient, ObjectId, type Db } from "mongodb";
 import type { Enquiry } from "./types";
 
 /**
  * Where the site keeps its data.
  *
  * - With MONGODB_URI set, everything lives in MongoDB: page content, blog
- *   posts, enquiries and uploaded images and videos.
+ *   posts, enquiries, admin accounts and the list of uploaded files (the
+ *   files themselves are on Cloudinary, see cloudinary.ts).
  * - Without it, a local SQLite file is used so the site still runs on a
  *   developer's machine. That fallback cannot store uploads.
  */
 export type StoreKind = "mongodb" | "file";
 
 export type NewEnquiry = Omit<Enquiry, "id" | "createdAt" | "read">;
-export type MediaFile = { name: string; contentType: string; size: number; updatedAt: number };
 
 export function storeKind(): StoreKind {
   return process.env.MONGODB_URI ? "mongodb" : "file";
@@ -82,6 +81,34 @@ async function file() {
     throw err;
   });
   return cache.ready;
+}
+
+// ---------- Admin accounts ----------
+
+/** Someone who can sign in to the admin. The password is kept only as a salted hash. */
+export type AdminAccount = { email: string; passwordHash: string };
+type AdminDoc = { _id: string; passwordHash: string; updatedAt: Date };
+
+// Accounts need MongoDB. With the local file fallback there are none, and the
+// single ADMIN_PASSWORD from .env.local is used to sign in instead.
+
+export async function countAdmins(): Promise<number> {
+  if (storeKind() !== "mongodb") return 0;
+  return (await mongo()).collection<AdminDoc>("admins").countDocuments();
+}
+
+export async function findAdmin(email: string): Promise<AdminAccount | null> {
+  if (storeKind() !== "mongodb") return null;
+  const doc = await (await mongo()).collection<AdminDoc>("admins").findOne({ _id: email });
+  return doc ? { email: doc._id, passwordHash: doc.passwordHash } : null;
+}
+
+/** Creates the account, or replaces its password if it already exists. */
+export async function saveAdmin(email: string, passwordHash: string) {
+  if (storeKind() !== "mongodb") throw new Error("Admin accounts need MongoDB.");
+  await (await mongo())
+    .collection<AdminDoc>("admins")
+    .updateOne({ _id: email }, { $set: { passwordHash, updatedAt: new Date() } }, { upsert: true });
 }
 
 // ---------- Content ----------
@@ -215,62 +242,55 @@ export async function deleteEnquiry(id: string) {
   await (await file()).execute({ sql: "DELETE FROM enquiries WHERE id = ?", args: [Number(id)] });
 }
 
-// ---------- Uploaded media (MongoDB only) ----------
+// ---------- Uploaded images and videos ----------
 
-async function bucket() {
-  return new GridFSBucket(await mongo(), { bucketName: "media" });
-}
+/**
+ * One uploaded file. The file itself is on Cloudinary; this record says which
+ * spot on the site it belongs to and where to show it from.
+ */
+export type MediaFile = {
+  /** The spot it fills, for example "hero" or "work/1". */
+  name: string;
+  type: "image" | "video";
+  /** The address the site shows it from. */
+  url: string;
+  /** Its id on Cloudinary, needed to delete it. */
+  publicId: string;
+  size: number;
+  updatedAt: number;
+};
+type MediaDoc = Omit<MediaFile, "name" | "updatedAt"> & { _id: string; updatedAt: Date };
 
-type MediaDoc = { filename: string; length: number; uploadDate: Date; metadata?: { contentType?: string } };
+const fromDoc = (d: MediaDoc): MediaFile => ({
+  name: d._id,
+  type: d.type,
+  url: d.url,
+  publicId: d.publicId,
+  size: d.size,
+  updatedAt: d.updatedAt.getTime(),
+});
 
 export async function listMedia(): Promise<MediaFile[]> {
   if (storeKind() !== "mongodb") return [];
-  const docs = await (await mongo())
-    .collection<MediaDoc>("media.files")
-    .find()
-    .sort({ filename: 1 })
-    .toArray();
-  return docs.map((d) => ({
-    name: d.filename,
-    contentType: d.metadata?.contentType ?? "application/octet-stream",
-    size: d.length,
-    updatedAt: d.uploadDate.getTime(),
-  }));
+  const docs = await (await mongo()).collection<MediaDoc>("uploads").find().sort({ _id: 1 }).toArray();
+  return docs.map(fromDoc);
 }
 
-/** Stores an upload under `name`, replacing any earlier file with that name. */
-export async function saveMedia(name: string, contentType: string, data: ReadableStream<Uint8Array>) {
-  const b = await bucket();
-  const old = await b.find({ filename: name }).toArray();
-  await new Promise<void>((resolve, reject) => {
-    Readable.fromWeb(data as unknown as import("node:stream/web").ReadableStream)
-      .pipe(b.openUploadStream(name, { metadata: { contentType } }))
-      .on("finish", () => resolve())
-      .on("error", reject);
-  });
-  for (const f of old) await b.delete(f._id);
+export async function findMedia(name: string): Promise<MediaFile | null> {
+  if (storeKind() !== "mongodb") return null;
+  const doc = await (await mongo()).collection<MediaDoc>("uploads").findOne({ _id: name });
+  return doc ? fromDoc(doc) : null;
+}
+
+/** Records an upload under `name`, replacing any earlier one with that name. */
+export async function saveMedia(file: Omit<MediaFile, "updatedAt">) {
+  const { name, ...rest } = file;
+  await (await mongo())
+    .collection<MediaDoc>("uploads")
+    .updateOne({ _id: name }, { $set: { ...rest, updatedAt: new Date() } }, { upsert: true });
 }
 
 export async function deleteMedia(name: string) {
   if (storeKind() !== "mongodb") return;
-  const b = await bucket();
-  for (const f of await b.find({ filename: name }).toArray()) await b.delete(f._id);
-}
-
-/** Opens a stored file for reading, optionally only the bytes from `start` to `end` inclusive. */
-export async function openMedia(name: string, range?: { start: number; end: number }) {
-  if (storeKind() !== "mongodb") return null;
-  const b = await bucket();
-  const [doc] = await b.find({ filename: name }).sort({ uploadDate: -1 }).limit(1).toArray();
-  if (!doc) return null;
-  const stream = b.openDownloadStream(
-    doc._id,
-    range ? { start: range.start, end: range.end + 1 } : undefined,
-  );
-  return {
-    size: doc.length,
-    contentType: (doc.metadata as { contentType?: string } | undefined)?.contentType ?? "application/octet-stream",
-    updatedAt: doc.uploadDate.getTime(),
-    body: Readable.toWeb(stream) as unknown as ReadableStream<Uint8Array>,
-  };
+  await (await mongo()).collection<MediaDoc>("uploads").deleteOne({ _id: name });
 }

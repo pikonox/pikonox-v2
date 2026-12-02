@@ -170,7 +170,8 @@ export type Data = {
   brands: Brand[];
   pages: Pages;
   /** Uploaded images and videos by name, with a version number for cache busting. Not edited as content. */
-  media: Record<string, { type: "image" | "video" | "other"; v: number }>;
+  /** Uploaded files by the name of the spot they fill, with the address each is shown from. */
+  media: Record<string, { type: "image" | "video"; url: string }>;
 };
 
 export type SectionKey = Exclude<keyof Data, "media">;

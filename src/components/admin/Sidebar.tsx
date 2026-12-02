@@ -21,6 +21,7 @@ import {
   Package,
   PenLine,
   Quote,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -35,6 +36,7 @@ export function Sidebar({
   unread,
   drafts,
   connected,
+  email,
 }: {
   siteName: string;
   /** Unread enquiries. */
@@ -43,6 +45,8 @@ export function Sidebar({
   drafts: number;
   /** Whether MongoDB is in use. */
   connected: boolean;
+  /** Who is signed in. */
+  email: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -138,6 +142,23 @@ export function Sidebar({
           <span aria-hidden="true" className={cx("h-2 w-2 rounded-full", connected ? "bg-[#7fdc8c]" : "bg-[#f0c04a]")} />
           {connected ? "MongoDB connected" : "Using a local file"}
         </p>
+        <Link
+          href="/admin/account"
+          onClick={close}
+          aria-current={pathname === "/admin/account" ? "page" : undefined}
+          className={cx(
+            row,
+            pathname === "/admin/account"
+              ? "bg-white/14 text-white"
+              : "text-[#c9ddd0] hover:bg-white/8 hover:text-white active:bg-white/12",
+          )}
+        >
+          <UserRound size={18} strokeWidth={1.9} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block leading-tight">Account</span>
+            {email.includes("@") && <span className="block truncate text-[0.74rem] font-normal leading-tight text-[#a9c7b3]">{email}</span>}
+          </span>
+        </Link>
         <Link
           href="/"
           target="_blank"

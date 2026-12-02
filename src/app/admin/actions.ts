@@ -3,7 +3,18 @@
 import { cleanHtml, isEmptyBody } from "@/lib/article";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { endSession, isAdmin, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
+import {
+  checkLogin,
+  currentAdmin,
+  endSession,
+  hashPassword,
+  isAdmin,
+  requireAdmin,
+  startSession,
+  usesAccounts,
+  verifyPassword,
+} from "@/lib/auth";
+import { cloudinary, destroy } from "@/lib/cloudinary";
 import { CONTENT_TAG, readStored, resetSection, writeSection } from "@/lib/data";
 import * as store from "@/lib/store";
 import { defaults } from "@/lib/defaults";
@@ -24,22 +35,51 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (failures.length >= MAX_FAILURES) {
     return { error: "Too many attempts. Wait 15 minutes and try again." };
   }
-  if (!process.env.ADMIN_PASSWORD) {
-    return { error: "No admin password is set. Add ADMIN_PASSWORD to .env.local and restart." };
-  }
+  const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
-  if (!passwordMatches(password)) {
+  const result = await checkLogin(email, password);
+  if (result.setup) {
+    return { error: "No admin account exists yet. Run “npm run seed:admin” to create one." };
+  }
+  if (!result.email) {
     failures.push(now);
     await new Promise((r) => setTimeout(r, 700));
-    return { error: "That password is not correct." };
+    return { error: "That email or password is not correct." };
   }
-  await startSession();
+  await startSession(result.email);
   redirect("/admin");
 }
 
 export async function logout() {
   await endSession();
   redirect("/admin/login");
+}
+
+// ---------- Account ----------
+
+export type PasswordState = { ok?: boolean; error?: string };
+
+/** Lets the signed-in admin choose a new password. */
+export async function changePassword(_prev: PasswordState, form: FormData): Promise<PasswordState> {
+  await requireAdmin();
+  const email = await currentAdmin();
+  if (!email || !(await usesAccounts())) {
+    return { error: "This sign-in uses the password in the .env.local file. Create an account with “npm run seed:admin” first." };
+  }
+  const current = String(form.get("current") ?? "");
+  const next = String(form.get("next") ?? "");
+  const again = String(form.get("again") ?? "");
+  const account = await store.findAdmin(email);
+  if (!account || !verifyPassword(current, account.passwordHash)) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { error: "Your current password is not correct." };
+  }
+  if (next.length < 10) return { error: "Choose a new password of at least 10 characters." };
+  if (next.length > 200) return { error: "That password is too long." };
+  if (next !== again) return { error: "The two new passwords do not match. Type the new password again." };
+  if (next === current) return { error: "The new password is the same as the current one." };
+  await store.saveAdmin(email, hashPassword(next));
+  return { ok: true };
 }
 
 // ---------- Content ----------
@@ -76,6 +116,14 @@ function isHttpUrl(v: unknown) {
   }
 }
 
+/** A picture that ships with the site (/images/…) or one uploaded to Cloudinary. */
+function isPicture(v: string) {
+  return (
+    /^\/images\/[A-Za-z0-9/_.-]+\.(svg|png|webp|avif|jpe?g)$/.test(v) ||
+    /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[A-Za-z0-9/_.,-]+$/.test(v)
+  );
+}
+
 /** Returns a message describing the first problem, or null when the content is fine. */
 function validate(key: SectionKey, value: unknown): string | null {
   const base = defaults[key];
@@ -109,7 +157,7 @@ function validate(key: SectionKey, value: unknown): string | null {
   if (key === "brands" && Array.isArray(value)) {
     for (const b of value) {
       const logo = isRecord(b) ? b.logo : "";
-      if (typeof logo === "string" && logo && !/^\/(images\/[A-Za-z0-9/_.-]+\.(svg|png|webp|jpe?g)|media\/[A-Za-z0-9/_.-]+)$/.test(logo)) {
+      if (typeof logo === "string" && logo && !isPicture(logo)) {
         return `Use the Upload button for the logo, or an address like /images/brands/name.svg. Check "${logo}".`;
       }
     }
@@ -117,7 +165,7 @@ function validate(key: SectionKey, value: unknown): string | null {
   if (key === "testimonials" && Array.isArray(value)) {
     for (const t of value) {
       const photo = isRecord(t) ? t.photo : "";
-      if (typeof photo === "string" && photo && !/^\/(images\/[A-Za-z0-9/_.-]+\.(png|webp|jpe?g)|media\/[A-Za-z0-9/_.-]+)$/.test(photo)) {
+      if (typeof photo === "string" && photo && !isPicture(photo)) {
         return `Use the Upload button for the photo, or an address like /images/people/name.jpg. Check "${photo}".`;
       }
     }
@@ -250,7 +298,16 @@ export async function deletePost(slug: string): Promise<SaveResult> {
 
 export async function removeMedia(name: string): Promise<SaveResult> {
   await requireAdmin();
-  if (store.storeKind() !== "mongodb") return { ok: false, error: "Uploads need MongoDB." };
+  const file = await store.findMedia(name);
+  if (!file) return { ok: true };
+  const config = cloudinary();
+  if (!config) return { ok: false, error: "Cloudinary is not set up, so the file cannot be removed." };
+  try {
+    await destroy(config, file.publicId, file.type);
+  } catch (err) {
+    console.error("Could not delete from Cloudinary", err);
+    return { ok: false, error: "Cloudinary did not delete the file. Try again in a moment." };
+  }
   await store.deleteMedia(name);
   updateTag(CONTENT_TAG);
   return { ok: true };

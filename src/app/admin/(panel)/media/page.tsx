@@ -2,7 +2,8 @@ import { MediaManager, type StoredFile } from "@/components/admin/MediaManager";
 import { Notice, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth";
 import { readStored } from "@/lib/data";
-import { findImage, findVideo, mediaUrl } from "@/lib/images";
+import { cloudinary } from "@/lib/cloudinary";
+import { findImage, findVideo } from "@/lib/images";
 import { mediaSlots } from "@/lib/media-slots";
 import { listMedia, storeKind } from "@/lib/store";
 
@@ -11,14 +12,10 @@ export const instant = false;
 
 export default async function MediaPage() {
   await requireAdmin();
-  const connected = storeKind() === "mongodb";
+  const hasDatabase = storeKind() === "mongodb";
+  const connected = hasDatabase && cloudinary() !== null;
   const [data, stored] = await Promise.all([readStored(), listMedia()]);
-  const files: StoredFile[] = stored.map((f) => ({
-    name: f.name,
-    type: f.contentType.startsWith("image/") ? "image" : f.contentType.startsWith("video/") ? "video" : "other",
-    url: mediaUrl(f.name, f.updatedAt),
-    size: f.size,
-  }));
+  const files: StoredFile[] = stored.map((f) => ({ name: f.name, type: f.type, url: f.url, size: f.size }));
 
   // What each spot shows before anything is uploaded: the file that ships with the site, if there is one.
   const groups = mediaSlots(data);
@@ -40,8 +37,10 @@ export default async function MediaPage() {
         <MediaManager groups={groups} files={files} builtIn={builtIn} />
       ) : (
         <Notice>
-          Uploads are stored in MongoDB, and no MongoDB connection is set up yet. Add your connection string as
-          MONGODB_URI in the .env.local file and restart the site. Until then the website uses its built-in pictures.
+          {hasDatabase
+            ? "Uploads are kept on Cloudinary, and no Cloudinary account is set up yet. Add CLOUDINARY_URL to the .env.local file (and to your hosting settings) and restart the site."
+            : "Uploads need MongoDB and Cloudinary. Add MONGODB_URI and CLOUDINARY_URL to the .env.local file and restart the site."}{" "}
+          Until then the website uses its built-in pictures.
         </Notice>
       )}
     </>

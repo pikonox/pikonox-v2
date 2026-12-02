@@ -165,7 +165,7 @@ export default async function Overview() {
                 </span>
               </span>
               <span className="shrink-0 text-[0.84rem] text-slate">
-                {connected ? `${Object.keys(data.media).length} uploaded` : "Needs MongoDB"}
+                {`${Object.keys(data.media).length} uploaded`}
               </span>
               <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-[#9aa8a0]" />
             </Link>

@@ -17,7 +17,7 @@ export default async function LoginPage() {
         </p>
         <div className="rounded-2xl bg-white p-7 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]">
           <h1 className="text-[1.4rem] font-bold">Sign in to the admin</h1>
-          <p className="mt-1 text-slate">Enter the admin password to manage the website.</p>
+          <p className="mt-1 text-slate">Use your admin email and password to manage the website.</p>
           <LoginForm />
         </div>
       </div>

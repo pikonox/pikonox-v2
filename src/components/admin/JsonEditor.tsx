@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, LoaderCircle, Plus, Trash2, Upload } from "lucide-react";
 import { button, cx, hintClass, iconButton, inputClass, labelClass } from "./ui";
+import { uploadMedia } from "./upload";
 
 // Form controls generated from the shape of the content itself. Text becomes a
 // text box, a list becomes rows you can add, remove and reorder, and a group of
@@ -229,20 +230,11 @@ function PictureField({ id, folder, value, onChange }: { id: string; folder: str
     if (!file) return;
     setBusy(true);
     setError("");
-    try {
-      const name = `${folder}/${file.name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "picture"}-${Date.now().toString(36)}`;
-      const body = new FormData();
-      body.set("name", name);
-      body.set("file", file);
-      const res = await fetch("/admin/api/media", { method: "POST", body });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !json?.ok) setError(json?.error ?? "The picture did not upload. Try again.");
-      else onChange(`/media/v${Date.now()}/${name}`);
-    } catch {
-      setError("The picture did not upload. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
+    const stem = file.name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    const result = await uploadMedia(`${folder}/${stem || "picture"}-${Date.now().toString(36)}`, file);
+    setBusy(false);
+    if (result.ok) onChange(result.url);
+    else setError(result.error);
   };
 
   return (

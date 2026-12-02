@@ -6,8 +6,9 @@ import { removeMedia } from "@/app/admin/actions";
 import { LoaderCircle, Trash2, Upload } from "lucide-react";
 import type { SlotGroup } from "@/lib/media-slots";
 import { button, cx, hintClass, inputClass, labelClass, panel } from "./ui";
+import { uploadMedia } from "./upload";
 
-export type StoredFile = { name: string; type: "image" | "video" | "other"; url: string; size: number };
+export type StoredFile = { name: string; type: "image" | "video"; url: string; size: number };
 
 function formatSize(bytes: number) {
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -37,22 +38,13 @@ export function MediaManager({
     if (!file) return;
     setBusy(name);
     setMessage(null);
-    try {
-      const body = new FormData();
-      body.set("name", name);
-      body.set("file", file);
-      const res = await fetch("/admin/api/media", { method: "POST", body });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !json?.ok) {
-        setMessage({ name, kind: "error", text: json?.error ?? "The upload failed. Try again." });
-      } else {
-        setMessage({ name, kind: "ok", text: "Uploaded. The site is updated." });
-        startTransition(() => router.refresh());
-      }
-    } catch {
-      setMessage({ name, kind: "error", text: "The upload failed. Check your connection and try again." });
-    } finally {
-      setBusy(null);
+    const result = await uploadMedia(name, file);
+    setBusy(null);
+    if (!result.ok) {
+      setMessage({ name, kind: "error", text: result.error });
+    } else {
+      setMessage({ name, kind: "ok", text: "Uploaded. The website is updated." });
+      startTransition(() => router.refresh());
     }
   };
 
@@ -73,7 +65,7 @@ export function MediaManager({
 
   const tile = (name: string, label: string, hint: string, accept: string) => {
     const file = byName.get(name);
-    const shown = file && file.type !== "other" ? file : builtIn[name];
+    const shown = file ?? builtIn[name];
     const working = busy === name;
     return (
       <li key={name} className={cx(panel, "flex flex-col overflow-hidden")}>
