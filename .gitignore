@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database
+/data
+
+# Claude Code skills (reinstall from skills-lock.json) and local settings
+/.claude/
+
+# original, uncompressed media kept only on this computer
+/media-originals/
