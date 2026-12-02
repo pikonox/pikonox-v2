@@ -78,6 +78,9 @@ export type Testimonial = { quote: string; name: string; role: string; photo: st
 
 export type Step = { name: string; summary: string; detail: string };
 
+/** A person shown on the Team page. `photo` and `linkedin` are optional. */
+export type TeamMember = { name: string; role: string; photo: string; bio: string; linkedin: string };
+
 export type Site = {
   name: string;
   legalName: string;
@@ -151,6 +154,14 @@ export type Pages = {
   pricing: PageBasic & { note: string };
   blog: PageBasic;
   contact: PageBasic;
+  team: PageBasic & {
+    /** The giant sentence on the green band, one short line per entry. */
+    statementLines: string[];
+    statementText: string;
+    points: { title: string; text: string }[];
+    groupsHeading: string;
+    groupsIntro: string;
+  };
   careers: PageBasic & { bodyHeading: string; body: string };
   faq: PageBasic;
   privacy: LegalPage;
@@ -168,8 +179,8 @@ export type Data = {
   process: Step[];
   testimonials: Testimonial[];
   brands: Brand[];
+  team: TeamMember[];
   pages: Pages;
-  /** Uploaded images and videos by name, with a version number for cache busting. Not edited as content. */
   /** Uploaded files by the name of the spot they fill, with the address each is shown from. */
   media: Record<string, { type: "image" | "video"; url: string }>;
 };

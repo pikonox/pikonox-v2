@@ -170,6 +170,17 @@ function validate(key: SectionKey, value: unknown): string | null {
       }
     }
   }
+  if (key === "team" && Array.isArray(value)) {
+    for (const m of value) {
+      if (!isRecord(m)) continue;
+      const who = typeof m.name === "string" && m.name.trim() ? m.name.trim() : "a team member";
+      if (typeof m.name !== "string" || !m.name.trim()) return "Every team member needs a name. Fill it in, or remove the empty one.";
+      if (typeof m.photo === "string" && m.photo && !isPicture(m.photo)) return `Use the Upload button for the photo of ${who}.`;
+      if (typeof m.linkedin === "string" && m.linkedin && !isHttpUrl(m.linkedin)) {
+        return `The LinkedIn link for ${who} must be a complete address starting with https://.`;
+      }
+    }
+  }
   if (key === "caseStudies" && Array.isArray(value)) return checkSlugs(value, "case study");
   return null;
 }

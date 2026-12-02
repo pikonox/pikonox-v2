@@ -25,6 +25,7 @@ export default async function Overview() {
     process: `${data.process.length} steps`,
     testimonials: data.testimonials.length ? `${data.testimonials.length} quotes` : "None yet",
     brands: `${data.brands.length} entries`,
+    team: data.team.length ? `${data.team.length} people` : "None yet",
     pages: `${Object.keys(data.pages).length} pages`,
   };
 

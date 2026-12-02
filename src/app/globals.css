@@ -416,6 +416,22 @@ body:has([data-hero]) .site-top .logo-text {
   animation: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Page headings on inner pages rise into place once, line by line, when the page loads. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 110ms + 60ms);
+}
+
 @keyframes sway {
   from {
     transform: rotate(-7deg);

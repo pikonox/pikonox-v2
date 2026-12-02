@@ -90,6 +90,12 @@ const LABELS: Record<string, string> = {
   body: "Text",
   updated: "Last updated",
   note: "Note under the packages",
+  bio: "Short bio",
+  statementText: "Text beside the big sentence",
+  points: "Short points under the big sentence",
+  linkedin: "LinkedIn link",
+  groupsHeading: "Heading above the service groups",
+  groupsIntro: "Text under that heading",
 };
 
 const HINTS: Record<string, string> = {
@@ -107,7 +113,9 @@ const HINTS: Record<string, string> = {
   marquee: "The very large line that moves across the screen under the top of the home page.",
   heroLines: "The giant headline. Three short lines of one or two words each work best.",
   heading: "The large heading at the top of the page. On the home page the Headline is shown instead.",
-  role: "For example: Founder, Company name.",
+  role: "Their job title, for example Lead developer. For a testimonial add the company too: Founder, Company name.",
+  bio: "One or two sentences about what this person does.",
+  linkedin: "Optional. The full address of their LinkedIn profile, starting with https://.",
   showcaseLines: "One or two short words per line.",
   cardShape: "Wide suits a 16:9 video or picture. Tall suits 9:16.",
   statementLines: "Three lines of three or four words work best.",
@@ -127,7 +135,7 @@ const LIMITS: Record<string, number> = { seoTitle: 60, metaDescription: 160 };
 const LONG = new Set([
   "a", "quote", "body", "detail", "summary", "intro", "lead", "text", "excerpt", "challenge", "outcome",
   "metaDescription", "description", "statement", "blurb", "goodFor", "forWho", "note", "notice",
-  "whyIntro", "showcaseText", "workIntro", "testimonialsIntro", "servicesIntro", "processIntro", "quoteIntro", "faqIntro", "tagline",
+  "bio", "groupsIntro", "statementText", "whyIntro", "showcaseText", "workIntro", "testimonialsIntro", "servicesIntro", "processIntro", "quoteIntro", "faqIntro", "tagline",
 ]);
 
 /** Fields that hold the address of a picture and get an upload button. */
@@ -142,7 +150,9 @@ export const EMPTY_ITEMS: Record<string, Json> = {
   sections: { heading: "", body: "" },
   faqs: { q: "", a: "" },
   testimonials: { quote: "", name: "", role: "", photo: "" },
+  team: { name: "", role: "", photo: "", bio: "", linkedin: "" },
   stats: { value: "", label: "" },
+  points: { title: "", text: "" },
   brands: { name: "", logo: "", showName: true },
 };
 

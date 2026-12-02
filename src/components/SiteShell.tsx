@@ -7,6 +7,7 @@ import { allServices, getData, navCategories, whatsappLink } from "@/lib/data";
 
 const company = [
   { href: "/about", label: "About" },
+  { href: "/team", label: "Team" },
   { href: "/work", label: "Work" },
   { href: "/process", label: "Process" },
   { href: "/pricing", label: "Pricing" },

@@ -9,6 +9,7 @@ const links = [
   { href: "/services", label: "Services" },
   { href: "/work", label: "Work" },
   { href: "/about", label: "About Us" },
+  { href: "/team", label: "Team" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -19,6 +20,7 @@ const menuLinks = [
   { href: "/process", label: "Process" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
+  { href: "/team", label: "Team" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
@@ -64,14 +66,14 @@ export function Header({ name, categories }: { name: string; categories: NavCate
 
           <nav
             aria-label="Main"
-            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 rounded-full bg-white px-7 shadow-[0_10px_40px_-18px_rgba(6,43,28,0.35)] lg:block"
+            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 rounded-full bg-white px-4 shadow-[0_10px_40px_-18px_rgba(6,43,28,0.35)] lg:block xl:px-7"
           >
             <ul className="flex">
               {links.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="block whitespace-nowrap px-5 py-[1.05rem] text-[1.05rem] font-semibold text-ink hover:text-green"
+                    className="block whitespace-nowrap px-3.5 py-[1.05rem] text-[0.98rem] font-semibold text-ink hover:text-green xl:px-5 xl:text-[1.05rem]"
                   >
                     {l.label}
                   </Link>

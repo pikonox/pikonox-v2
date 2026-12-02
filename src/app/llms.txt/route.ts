@@ -18,6 +18,7 @@ export async function GET() {
     ]),
     "## Company",
     `- [About](${site.url}/about): Who ${site.name} is and what it believes`,
+    `- [Team](${site.url}/team): The people who do the work`,
     `- [Process](${site.url}/process): How every project runs`,
     `- [Pricing and packages](${site.url}/pricing): Packages for each stage of business`,
     `- [FAQ](${site.url}/faq): Cost, timelines, ownership and support`,

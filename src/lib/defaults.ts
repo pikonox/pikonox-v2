@@ -266,6 +266,9 @@ export const defaults: Defaults = {
     { name: "Google Analytics", logo: "/images/brands/google-analytics.svg", showName: true },
   ],
 
+  // Real people only. The Team page shows them once they are added in the admin.
+  team: [],
+
   pages: {
     home: {
       seoTitle: "Web, Apps, Design & Marketing Agency in Pakistan | PikoNox",
@@ -414,6 +417,33 @@ export const defaults: Defaults = {
         "Tell PikoNox about your website, app, software, branding or marketing project and get a written plan, timeline and price. The quote is free.",
       heading: "Get a quote",
       lead: "Tell us what you're building. We'll reply with a written plan, a timeline and a price. The quote is free.",
+    },
+    team: {
+      seoTitle: "Our Team",
+      metaDescription:
+        "Meet the PikoNox team: the developers, designers and marketers in Pakistan who plan, build and grow your project, and who you speak to directly.",
+      heading: "Team",
+      lead: "The people who plan, design, build and market your project. You speak to them directly, not to an account manager.",
+      statementLines: ["You talk to", "the people", "doing the work"],
+      statementText:
+        "No account managers passing messages along. The person who designs or builds your project is the person you speak to.",
+      points: [
+        {
+          title: "One plan for everything",
+          text: "The same team plans your website, your brand and your marketing, so each part supports the others.",
+        },
+        {
+          title: "A written price first",
+          text: "You get the scope, the timeline and the cost in writing before any work starts.",
+        },
+        {
+          title: "Everything stays yours",
+          text: "Domains, accounts, code and design files are in your name from day one.",
+        },
+      ],
+      groupsHeading: "One team, three disciplines",
+      groupsIntro:
+        "Whichever service you start with, the same people plan your website, your brand and your marketing together.",
     },
     careers: {
       seoTitle: "Careers at PikoNox",

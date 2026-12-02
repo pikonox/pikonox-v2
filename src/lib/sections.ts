@@ -34,6 +34,13 @@ export const sections: {
     view: "/work",
   },
   {
+    key: "team",
+    label: "Team",
+    description:
+      "The people shown on the Team page: name, role, photo and a short bio. Add real team members only.",
+    view: "/team",
+  },
+  {
     key: "packages",
     label: "Packages",
     description: "Pricing packages, prices and what each one includes.",

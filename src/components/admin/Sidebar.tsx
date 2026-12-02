@@ -22,6 +22,7 @@ import {
   PenLine,
   Quote,
   UserRound,
+  UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -73,6 +74,7 @@ export function Sidebar({
         { href: "/admin/blog", label: "Blog", icon: PenLine, badge: drafts },
         { href: "/admin/edit/categories", label: "Services", icon: Layers },
         { href: "/admin/edit/caseStudies", label: "Case studies", icon: Briefcase },
+        { href: "/admin/edit/team", label: "Team", icon: UsersRound },
         { href: "/admin/edit/packages", label: "Packages", icon: Package },
         { href: "/admin/edit/faqs", label: "FAQs", icon: CircleQuestionMark },
         { href: "/admin/edit/testimonials", label: "Testimonials", icon: Quote },

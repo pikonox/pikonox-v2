@@ -37,6 +37,7 @@ const PAGE_LABELS: Record<string, string> = {
   blog: "Blog",
   contact: "Contact",
   careers: "Careers",
+  team: "Team",
   faq: "FAQ",
   privacy: "Privacy Policy",
   terms: "Terms",
@@ -72,6 +73,7 @@ const ADD_LABELS: Record<string, string> = {
   brands: "Add a brand",
   testimonials: "Add a testimonial",
   process: "Add a step",
+  team: "Add a team member",
 };
 
 const nodeId = (path: Path, tag = "") => `${JSON.stringify(path)}${tag}`;
